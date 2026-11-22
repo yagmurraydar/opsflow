@@ -337,10 +337,24 @@ def is_tool_authorized(tool_name: str, user_message: str) -> bool:
 
     tool_keywords = {
         "get_project_info": [
-            "proje bilgisi",
-            "proje bilgilerini",
-            "proje durumunu",
-            "proje detaylarını",
+    "proje bilgisi",
+    "proje bilgilerini",
+    "proje durumunu",
+    "proje detaylarını",
+    "proje hakkında bilgi",
+    "projemin adı",
+    "projemin sürümü",
+    "projemin mevcut durumu",
+    "projenin adı",
+    "projenin adını",
+    "projenin sürümü",
+    "projenin sürümünü",
+    "projenin durumu",
+    "projenin durumunu",
+    "projenin mevcut durumu",
+    "agentic devops platform hakkında",
+
+
         ],
         "get_pods": [
             "podları listele",

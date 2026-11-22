@@ -17,23 +17,25 @@ def test_generate_response_without_tool_call(mock_chat):
     assert result == "Merhaba!"
     mock_chat.assert_called_once()
 
-
 @patch.dict(
     "app.services.llm_service.TOOL_REGISTRY",
-    {"get_project_info": lambda: {
-        "name": "Agentic DevOps Platform",
-        "version": "0.1.0",
-        "description": "LLM-powered Agentic AI platform",
-        "status": "development",
-    }},
+    {
+        "get_pods": lambda namespace="default": {
+            "namespace": namespace,
+            "pods": ["api-123"],
+        }
+    },
 )
 @patch("app.services.llm_service.ollama.chat")
-def test_generate_response_with_tool_call(mock_chat):
-
+@patch("app.services.llm_service.requires_rag", return_value=False)
+def test_generate_response_with_tool_call(
+    mock_requires_rag,
+    mock_chat,
+):
 
     tool_function = MagicMock()
-    tool_function.name = "get_project_info"
-    tool_function.arguments = {}
+    tool_function.name = "get_pods"
+    tool_function.arguments = {"namespace": "default"}
 
     tool_call = MagicMock()
     tool_call.function = tool_function
@@ -43,7 +45,7 @@ def test_generate_response_with_tool_call(mock_chat):
     tool_message.tool_calls = [tool_call]
 
     final_message = MagicMock()
-    final_message.content = "Projenin sürümü 0.1.0."
+    final_message.content = "Pod listesi getirildi."
     final_message.tool_calls = []
 
     mock_chat.side_effect = [
@@ -51,11 +53,10 @@ def test_generate_response_with_tool_call(mock_chat):
         MagicMock(message=final_message),
     ]
 
-    result = generate_response("Projenin sürümü nedir?")
+    result = generate_response("Podları listele.")
 
-    assert result == "Projenin sürümü 0.1.0."
+    assert result == "Pod listesi getirildi."
     assert mock_chat.call_count == 2
-
 
 import ollama
 
@@ -342,8 +343,8 @@ def test_generate_response_stops_after_max_tool_calls(
 ):
     def create_tool_message():
         tool_function = MagicMock()
-        tool_function.name = "get_project_info"
-        tool_function.arguments = {}
+        tool_function.name = "get_pods"
+        tool_function.arguments = {"namespace": "default"}
 
         tool_call = MagicMock()
         tool_call.function = tool_function
@@ -353,13 +354,14 @@ def test_generate_response_stops_after_max_tool_calls(
         message.tool_calls = [tool_call]
 
         return MagicMock(message=message)
+
     mock_execute.return_value = {
-    "ok": True,
-    "data": {
-        "name": "Agentic DevOps Platform",
-        "version": "0.1.0",
-    },
-}
+        "ok": True,
+        "data": {
+            "pods": ["api-123"],
+        },
+    }
+
     # Model dört kez araç çağırmayı deniyor.
     mock_chat.side_effect = [
         create_tool_message(),
@@ -368,8 +370,7 @@ def test_generate_response_stops_after_max_tool_calls(
         create_tool_message(),
     ]
 
-    
-    result = generate_response("Proje bilgilerini göster.")
+    result = generate_response("Podları listele.")
 
     # Üç araç çağrısı çalıştırılmalı.
     assert mock_execute.call_count == 3
