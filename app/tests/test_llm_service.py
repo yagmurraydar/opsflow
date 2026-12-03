@@ -337,7 +337,9 @@ def test_generate_response_blocks_unauthorized_tool_call_from_tool_output(
 
 @patch("app.services.llm_service.execute_tool")
 @patch("app.services.llm_service.ollama.chat")
+@patch("app.services.llm_service.requires_rag", return_value=False)
 def test_generate_response_stops_after_max_tool_calls(
+    mock_requires_rag,
     mock_chat,
     mock_execute,
 ):
@@ -372,13 +374,40 @@ def test_generate_response_stops_after_max_tool_calls(
 
     result = generate_response("Podları listele.")
 
-    # Üç araç çağrısı çalıştırılmalı.
     assert mock_execute.call_count == 3
 
-    # Dördüncü çağrı engellenmeli.
     assert result == (
         "Güvenlik sınırı nedeniyle araç çağrısı durduruldu."
     )
 
-    # Dördüncü araç çağrısı için Ollama'ya tekrar gidilmemeli.
     assert mock_chat.call_count == 4
+@patch("app.services.llm_service.execute_tool")
+@patch("app.services.llm_service.ollama.chat")
+@patch("app.services.llm_service.requires_rag")
+def test_generate_response_uses_project_info_directly(
+    mock_requires_rag,
+    mock_chat,
+    mock_execute_tool,
+):
+    mock_execute_tool.return_value = {
+        "name": "Agentic DevOps Platform",
+        "version": "0.1.0",
+        "description": "LLM-powered Agentic AI platform",
+        "status": "development",
+    }
+
+    result = generate_response(
+        "Projemin adı, sürümü ve mevcut durumu nedir?"
+    )
+
+    assert "Agentic DevOps Platform" in result
+    assert "0.1.0" in result
+    assert "development" in result
+
+    mock_execute_tool.assert_called_once_with(
+        "get_project_info",
+        {},
+    )
+
+    mock_requires_rag.assert_not_called()
+    mock_chat.assert_not_called()

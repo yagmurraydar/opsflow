@@ -441,6 +441,29 @@ def generate_response(message: str) -> str:
     rag_sources = []
 
     try:
+        
+             # 0. Proje bilgisi isteklerini doğrudan güvenli araçtan karşıla.
+        if is_tool_authorized("get_project_info", message):
+            logger.info(
+                "Proje bilgisi isteği doğrudan araçla karşılanıyor."
+            )
+
+            try:
+                project_info = execute_tool("get_project_info", {})
+            except Exception:
+                logger.exception("Proje bilgisi aracı başarısız oldu.")
+                return "Proje bilgileri alınırken bir hata oluştu."
+
+            if not isinstance(project_info, dict) or "error" in project_info:
+                return "Proje bilgileri şu anda alınamadı."
+
+            return (
+                "Proje bilgileri:\n"
+                f"- Proje adı: {project_info.get('name', 'Bilinmiyor')}\n"
+                f"- Sürüm: {project_info.get('version', 'Bilinmiyor')}\n"
+                f"- Açıklama: {project_info.get('description', 'Bilinmiyor')}\n"
+                f"- Durum: {project_info.get('status', 'Bilinmiyor')}"
+            )
         # 1. Teknik sorular için bilgi tabanında arama yap.
         if requires_rag(message):
             logger.info("RAG araması başlıyor.")
