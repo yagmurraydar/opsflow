@@ -411,3 +411,88 @@ def test_generate_response_uses_project_info_directly(
 
     mock_requires_rag.assert_not_called()
     mock_chat.assert_not_called()
+@patch("app.services.llm_service.ollama.chat")
+@patch("app.services.llm_service.requires_rag")
+def test_generate_response_handles_self_intro_without_llm(
+    mock_requires_rag,
+    mock_chat,
+):
+    result = generate_response("Merhaba, kendini tanıt.")
+
+    assert "Agentic DevOps Platform" in result
+    assert "AI asistanıyım" in result
+
+    mock_requires_rag.assert_not_called()
+    mock_chat.assert_not_called()    
+@patch("app.services.llm_service.execute_tool")
+@patch("app.services.llm_service.ollama.chat")
+@patch("app.services.llm_service.requires_rag", return_value=False)
+def test_generate_response_uses_project_info_directly(
+    mock_requires_rag,
+    mock_chat,
+    mock_execute_tool,
+):
+    mock_execute_tool.return_value = {
+        "name": "Agentic DevOps Platform",
+        "version": "0.1.0",
+        "description": "LLM-powered Agentic AI platform",
+        "status": "development",
+    }
+
+    message = (
+        "Projemin ad\u0131, s\u00fcr\u00fcm\u00fc "
+        "ve mevcut durumu nedir?"
+    )
+
+    result = generate_response(message)
+
+    assert "Agentic DevOps Platform" in result
+    assert "0.1.0" in result
+    assert "development" in result
+
+    mock_execute_tool.assert_called_once_with(
+        "get_project_info",
+        {},
+    )
+
+    mock_requires_rag.assert_not_called()
+    mock_chat.assert_not_called()    
+@patch("app.services.llm_service.execute_tool")
+@patch("app.services.llm_service.ollama.chat")
+@patch("app.services.llm_service.requires_rag")
+def test_generate_response_routes_workflow_analysis_directly(
+    mock_requires_rag,
+    mock_chat,
+    mock_execute_tool,
+):
+    mock_execute_tool.return_value = {
+        "ok": True,
+        "status": "completed",
+        "conclusion": "success",
+        "diagnosis": "Pipeline başarıyla tamamlandı.",
+        "failed_step": None,
+        "error_message": None,
+        "recommendation": "Yeni bir işlem gerekip gerekmediğini değerlendir.",
+    }
+
+    message = (
+        "GitHub Actions sonucunu analiz et. "
+        "status=completed, conclusion=success."
+    )
+
+    result = generate_response(message)
+
+    assert "completed" in result
+    assert "success" in result
+    assert "Pipeline başarıyla tamamlandı." in result
+
+    mock_execute_tool.assert_called_once_with(
+        "analyze_workflow_run",
+        {
+            "status": "completed",
+            "conclusion": "success",
+        },
+    )
+
+    mock_requires_rag.assert_not_called()
+    mock_chat.assert_not_called()    
